@@ -28,8 +28,12 @@ const txt=(name,t)=>save(name,new Blob([t],{type:'text/plain'}));
 const VOICES={Man:['👨',.85,.95],Woman:['👩',1.1,1],Child:['🧒',1.55,1.12]};
 const speak=(t,v,end)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`|]/g,''));[,u.pitch,u.rate]=VOICES[v];u.lang='hi-IN';u.onend=u.onerror=end;speechSynthesis.speak(u)};
 const PERSONA={'Default AI':'Be helpful and clear.',Teacher:'Teach step by step with simple examples.','Pro Coder':'You are a senior developer. Give complete working code.','Desi Dost':'Talk like a friendly desi dost in Hinglish.'};
+const PERSONA={'Default AI':'Be helpful and clear.',Teacher:'Teach step by step with simple examples.','Pro Coder':'You are a senior developer. Give complete working code.','Desi Dost':'Talk like a friendly desi dost in Hinglish.'};
 const STYLE={Realistic:'photorealistic, highly detailed, natural light',Cartoon:'cartoon illustration, bold outlines',Cyberpunk:'cyberpunk, neon, futuristic city'};
-const imgURL=(p,st,seed,key)=>{const q=encodeURIComponent(p+', '+STYLE[st]);return key?`https://gen.pollinations.ai/image/${q}?model=flux&width=1024&height=1024&seed=${seed}&key=${key}`:`https://image.pollinations.ai/prompt/${q}?width=1024&height=1024&seed=${seed}&nologo=true`};
+const imgURL=(p,st,seed,key)=>{const q=encodeURIComponent(p+', '+STYLE[st]);return `https://pollinations.ai{q}?width=1024&height=1024&seed=${seed}&nologo=true&model=flux`};
+
+ const imgURL=(p,st,seed,key)=>{const q=encodeURIComponent(p+', '+STYLE[st]);return `https://image.pollinations.ai/prompt/${q}?width=1024&height=1024&seed=${seed}&nologo=true&model=flux`};
+ 
 
 const EMAIL="**Subject:** Request for a meeting\n\nDear [Name],\n\nI hope you are well. I would like to discuss [topic]. Could we meet for 20 minutes this week?\n\nThank you for your time.\n\nRegards,\n[Your name]";
 const SITE="Here is a starter portfolio. Open it in Canvas to edit.\n```html\n<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;font-family:sans-serif;background:#0f1020;color:#fff;text-align:center'><header style='padding:80px 20px'><h1>Your Name</h1><p>Web developer</p><a href='#work' style='color:#22d3ee'>See my work</a></header><section id=work style='display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:20px'><div style='background:#1c1d3a;padding:30px;border-radius:16px'>Project one</div><div style='background:#1c1d3a;padding:30px;border-radius:16px'>Project two</div></section></body>\n```";
