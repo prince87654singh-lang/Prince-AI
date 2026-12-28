@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prince AI</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['DM Sans','sans-serif']},colors:{violet:{200:'#e6dcff',500:'#a78bfa',600:'#c4a7ff'},slate:{900:'#211c31',950:'#151221'}}}}}</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+.md pre{overflow:auto;border-radius:12px;margin:8px 0}.md table{display:block;overflow:auto;border-collapse:collapse}.md td,.md th{border:1px solid #8886;padding:4px 10px}.md p{margin:6px 0}.md ul{list-style:disc;padding-left:20px}.md ol{list-style:decimal;padding-left:20px}.md h1,.md h2,.md h3{font-weight:700;font-size:1.15em}
+.orb{background:conic-gradient(#7c5cff,#22d3ee,#f472b6,#7c5cff);animation:spin 4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.bar{width:6px;height:12px;border-radius:9px;background:#22d3ee}.on .bar{animation:w .8s ease-in-out infinite alternate}@keyframes w{to{height:64px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="root"></div>
+<script>
+const {useState:S,useEffect:E,useRef:R}=React,h=htm.bind(React.createElement);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('pa_'+k))??d}catch{return d}};
+const useStore=(k,d)=>{const[v,set]=S(()=>load(k,d));E(()=>{try{localStorage.setItem('pa_'+k,JSON.stringify(v,(k,x)=>k==='data'?undefined:x))}catch{}},[v]);return[v,set]};
+const I=({n,s=18})=>{const d=lucide.icons[n],k=d[0]==='svg'?d[2]:d;return h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">${k.map(([t,a],i)=>React.createElement(t,{...a,key:i}))}</svg>`};
+const B=({n,l,f,c=''})=>h`<button title=${l} aria-label=${l} onClick=${f} className=${'p-2 rounded-lg inline-flex items-center gap-2 hover:bg-violet-500/20 '+c}><${I} n=${n}/></button>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const save=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
+const txt=(name,t)=>save(name,new Blob([t],{type:'text/plain'}));
+const VOICES={Man:['👨',.85,.95],Woman:['👩',1.1,1],Child:['🧒',1.55,1.12]};
+const speak=(t,v,end)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g,' code block ').replace(/[*#`|]/g,''));[,u.pitch,u.rate]=VOICES[v];u.lang='hi-IN';u.onend=u.onerror=end;speechSynthesis.speak(u)};
+const PERSONA={'Default AI':'Be helpful and clear.',Teacher:'Teach step by step with simple examples.','Pro Coder':'You are a senior developer. Give complete working code.','Desi Dost':'Talk like a friendly desi dost in Hinglish.'};
+const STYLE={Realistic:'photorealistic, highly detailed, natural light',Cartoon:'cartoon illustration, bold outlines',Cyberpunk:'cyberpunk, neon, futuristic city'};
+const imgURL=(p,st,seed,key)=>{const q=encodeURIComponent(p+', '+STYLE[st]);return key?`https://gen.pollinations.ai/image/${q}?model=flux&width=1024&height=1024&seed=${seed}&key=${key}`:`https://image.pollinations.ai/prompt/${q}?width=1024&height=1024&seed=${seed}&nologo=true`};
+
+const EMAIL="**Subject:** Request for a meeting\n\nDear [Name],\n\nI hope you are well. I would like to discuss [topic]. Could we meet for 20 minutes this week?\n\nThank you for your time.\n\nRegards,\n[Your name]";
+const SITE="Here is a starter portfolio. Open it in Canvas to edit.\n```html\n<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;font-family:sans-serif;background:#0f1020;color:#fff;text-align:center'><header style='padding:80px 20px'><h1>Your Name</h1><p>Web developer</p><a href='#work' style='color:#22d3ee'>See my work</a></header><section id=work style='display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:20px'><div style='background:#1c1d3a;padding:30px;border-radius:16px'>Project one</div><div style='background:#1c1d3a;padding:30px;border-radius:16px'>Project two</div></section></body>\n```";
+function offline(q,mem){const s=q.toLowerCase();
+ if(/e-?mail/.test(s))return EMAIL;
+ if(/portfolio|website/.test(s))return SITE;
+ if(/^(hi|hello|hey|namaste)\b/.test(s))return 'Namaste! Main Prince AI hoon. Aaj kya karein?';
+ if(/time|date|samay/.test(s))return new Date().toLocaleString();
+ const m=s.match(/(-?\d+(?:\.\d+)?)\s*([-+*\/x])\s*(-?\d+(?:\.\d+)?)/);
+ if(m){const[,a,o,b]=m,x=+a,y=+b;return String(o==='+'?x+y:o==='-'?x-y:o==='/'?x/y:x*y)}
+ if(/yaad|remember|memory/.test(s))return mem.length?'Mujhe yeh yaad hai:\n- '+mem.map(x=>x.t).join('\n- '):'Abhi koi memory save nahi hai.';
+ return 'Offline mode mein main sirf basic kaam kar sakta hoon (greetings, maths, time, memory, email aur portfolio templates, images). Poore AI jawab ke liye Settings mein Gemini ya OpenAI key daalein.'}
+
+async function askAI(msgs,cfg,persona,mem){
+ const sys=`You are Prince AI, a smart assistant created by Prince. ${PERSONA[persona]} Reply in the user's language. Saved user memories: ${mem.map(x=>x.t).join('; ')||'none'}`;
+ const hist=msgs.filter(m=>m.t||m.file).slice(-12),text=m=>m.t+(m.file?.text?`\n\nFile ${m.file.name}:\n${m.file.text}`:'');
+ if(!cfg.key)return offline(hist.at(-1).t,mem);
+ const gem=cfg.provider==='gemini';
+ const url=gem?`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model||'gemini-flash-latest'}:generateContent`:'https://api.openai.com/v1/chat/completions';
+ const body=gem?{systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.r==='ai'?'model':'user',parts:[{text:text(m)||' '},...(m.file?.data?[{inlineData:{mimeType:m.file.type,data:m.file.data.split(',')[1]}}]:[])]}))}
+ :{model:cfg.model||'gpt-4o-mini',messages:[{role:'system',content:sys},...hist.map(m=>({role:m.r==='ai'?'assistant':'user',content:m.file?.data?[{type:'text',text:text(m)},{type:'image_url',image_url:{url:m.file.data}}]:text(m)}))]};
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(gem?{'x-goog-api-key':cfg.key}:{Authorization:'Bearer '+cfg.key})},body:JSON.stringify(body)});
+ const d=await r.json();if(!r.ok)throw Error(d.error?.message||r.status);
+ return (gem?d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join(''):d.choices?.[0]?.message?.content)||'Empty reply. Please try again.'}
+
+function MD({t}){const r=R();E(()=>{r.current.innerHTML=DOMPurify.sanitize(marked.parse(t));r.current.querySelectorAll('pre code').forEach(e=>hljs.highlightElement(e))},[t]);return h`<div ref=${r} className="md break-words"/>`}
+const Modal=({title,close,children})=>h`<div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick=${close}><div className="w-full max-w-md max-h-[85vh] overflow-auto rounded-3xl p-6 bg-white/80 dark:bg-white/10 backdrop-blur-2xl border border-white/20 shadow-2xl" onClick=${e=>e.stopPropagation()}><div className="flex justify-between items-center mb-3"><h2 className="text-xl font-bold">${title}</h2><${B} n="X" l="Close" f=${close}/></div>${children}</div></div>`;
+const Bio=()=>h`<div className="space-y-3"><div className="w-20 h-20 rounded-2xl bg-violet-600 text-[#1b1430] grid place-items-center text-4xl font-bold">P</div><h3 className="font-bold">Creator Bio – Prince</h3><p>Hello! I'm Prince, the creator and developer behind this AI project. I'm passionate about Artificial Intelligence, technology, coding, and innovation. My vision is to build a smart and powerful AI assistant that makes technology accessible to everyone.</p>${[['Creator','Prince'],["Father's Name",'Vikash Kumar'],['Role','Founder & AI Developer'],['Interests','AI, Web Development, Coding & Innovation'],['Mission','Building the future with AI 🚀']].map(([a,b])=>h`<p key=${a}><b>${a}:</b> ${b}</p>`)}</div>`;
+
+function Picture({m,cfg,restyle}){const[st,set]=S('load'),[n,setN]=S(0),u=imgURL(m.img.p,m.img.st,m.img.seed,cfg.pkey);E(()=>set('load'),[u]);
+ const dl=async()=>{try{const r=await fetch(u);if(!r.ok)throw 0;save('prince-ai.jpg',await r.blob())}catch{window.open(u)}};
+ return h`<div className="max-w-sm">${st==='load'&&h`<div className="h-64 grid place-items-center animate-pulse rounded-2xl bg-violet-500/20"><div className="w-16 h-16 rounded-full orb"></div>Image ban rahi hai…</div>`}${st==='err'&&h`<p>Image load nahi hui. <button className="underline" onClick=${()=>{setN(n+1);set('load')}}>Retry</button></p>`}
+ <img key=${u+n} src=${u} alt=${m.img.p} onLoad=${()=>set('ok')} onError=${()=>set('err')} className=${'rounded-2xl '+(st==='ok'?'':'h-0')}/>
+ <div className="flex flex-wrap gap-2 mt-2">${Object.keys(STYLE).map(k=>h`<button key=${k} onClick=${()=>restyle(k)} className=${'px-3 py-1 rounded-full border text-sm '+(k===m.img.st?'bg-violet-600 text-[#1b1430]':'')}>${k}</button>`)}<${B} n="Download" l="Download image" f=${dl}/></div></div>`}
+
+function Canvas({c,set,close}){const[tab,setTab]=S(c.kind==='html'?'Preview':'Edit');
+ return h`<section className="fixed inset-0 z-30 md:static md:w-1/2 flex flex-col bg-white dark:bg-slate-900 border-l border-violet-500/30"><div className="flex items-center gap-2 p-2">${['Edit','Preview'].map(t=>h`<button key=${t} onClick=${()=>setTab(t)} className=${'px-3 py-1 rounded-lg '+(tab===t?'bg-violet-600 text-[#1b1430]':'')}>${t}</button>`)}<span className="flex-1"/><${B} n="Copy" l="Copy" f=${()=>navigator.clipboard.writeText(c.text)}/><${B} n="Download" l="Download" f=${()=>txt(c.kind==='html'?'page.html':'document.md',c.text)}/><${B} n="X" l="Close canvas" f=${close}/></div>
+ ${tab==='Edit'?h`<textarea className="flex-1 p-3 font-mono text-sm bg-transparent outline-none resize-none" value=${c.text} onChange=${e=>set({...c,text:e.target.value})}/>`:c.kind==='html'?h`<iframe title="Preview" sandbox="allow-scripts" srcDoc=${c.text} className="flex-1 bg-white"/>`:h`<div className="flex-1 overflow-auto p-4"><${MD} t=${c.text}/></div>`}</section>`}
+
+function Voice({voice,setVoice,ask,close}){const[cap,setCap]=S('Mic dabayein aur boliye'),[st,setSt]=S('idle'),live=R(true),rec=R(),now=R();now.current={ask,voice};
+ const listen=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return setCap('Is browser mein voice input nahi hai. Chrome use karein.');
+  speechSynthesis.cancel();rec.current?.abort();const r=rec.current=new SR();r.lang='hi-IN';r.interimResults=true;let said='';
+  r.onresult=e=>{said=[...e.results].map(x=>x[0].transcript).join('');setCap(said)};
+  r.onerror=e=>{setSt('idle');setCap('Mic error: '+e.error)};
+  r.onend=async()=>{if(!live.current||rec.current!==r)return;if(!said)return setSt('idle');setSt('think');const a=await now.current.ask(said);if(!live.current)return;setCap(a);setSt('talk');speak(a,now.current.voice,()=>live.current&&rec.current===r&&listen())};
+  r.start();setSt('hear')};
+ E(()=>()=>{live.current=false;rec.current?.abort();speechSynthesis.cancel()},[]);
+ return h`<div className="fixed inset-0 z-40 bg-slate-950 text-white flex flex-col items-center justify-center gap-8 p-6"><div className="text-center"><h2 className="text-4xl font-bold">${st==='talk'?(voice==='Child'?'Chintu.':'Prince AI'):'Ready to talk?'}</h2><p className="opacity-70">Speak in Hindi, English, or Hinglish.</p></div><div className=${'w-40 h-40 rounded-full orb blur-sm '+(st==='idle'?'opacity-50':'')}></div><div className=${'flex items-center gap-2 h-16 '+(st==='hear'||st==='talk'?'on':'')}>${[0,1,2,3,4,5,6].map(i=>h`<i key=${i} className="bar !bg-violet-600" style=${{animationDelay:i*.11+'s'}}/>`)}</div><p aria-live="polite" className="max-w-xl max-h-40 overflow-auto text-center text-lg">${st==='think'?'Soch raha hoon…':cap}</p><div className="flex flex-wrap justify-center gap-2">${Object.entries(VOICES).map(([k,v])=>h`<button key=${k} onClick=${()=>setVoice(k)} className=${'px-4 py-2 rounded-full border '+(voice===k?'bg-violet-600 text-[#1b1430]':'')}>${v[0]} ${k==='Child'?'Child Voice':'Adult '+k}</button>`)}</div><div className="flex gap-6"><${B} n="Mic" l="Start listening" f=${listen} c="bg-violet-600 text-[#1b1430] !p-5"/><${B} n="X" l="End voice mode" f=${close} c="bg-red-600 !p-5"/></div></div>`}
+
+function App(){
+ const[chats,setChats]=useStore('chats',[]),[cur,setCur]=useStore('cur',null),[mem,setMem]=useStore('mem',[]),[cfg,setCfg]=useStore('cfg',{provider:'gemini',key:'',model:'',pkey:''}),[dark,setDark]=useStore('dark',true),[persona,setPersona]=useStore('persona','Default AI'),[voice,setVoice]=useStore('voice','Woman');
+ const[side,setSide]=S(innerWidth>767),[input,setInput]=S(''),[file,setFile]=S(null),[imgMode,setImg]=S(false),[busy,setBusy]=S(false),[modal,setModal]=S(null),[canvas,setCanvas]=S(null),[talk,setTalk]=S(false),end=R(),ref=R(chats);ref.current=chats;
+ const chat=chats.find(c=>c.id===cur),msgs=chat?.msgs||[];
+ E(()=>{document.documentElement.classList.toggle('dark',dark)},[dark]);E(()=>{end.current?.scrollIntoView()},[msgs.length,busy,cur]);
+ const put=(id,m,title)=>{const all=ref.current,old=all.find(c=>c.id===id)||{id,title:title.slice(0,32),pin:false};ref.current=[{...old,msgs:m},...all.filter(c=>c.id!==id)];setChats(ref.current)};
+ const reply=async(id,list,title)=>{setBusy(true);let out;const q=list.at(-1).t;
+  try{const s=q.toLowerCase(),note=q.match(/(?:remember this|yaad rakhna)[\s:,\-]*(.*)/i);
+   if(note){const t=note[1]||q.replace(/remember this|yaad rakhna/ig,'').trim();if(t){setMem(m=>[...m,{id:uid(),t}]);out={t:'Yaad rakh liya: '+t}}else out={t:'Kya yaad rakhna hai? Likhiye: "Yaad rakhna: ..."'}}
+   else if(/who (made|created|built) you|who is (your creator|prince)|kisne banaya|creator/.test(s))out={t:'Mujhe Prince ne banaya hai.',bio:true};
+   else if(/who are you|your name|tum kaun|aap kaun|tumhara naam/.test(s))out={t:'Main Prince AI hoon, ek smart aur powerful AI assistant.'};
+   else out={t:await askAI(list,cfg,persona,mem)}}
+  catch(e){out={t:'Request fail hui: '+e.message+'. Settings mein key aur model check karein.'}}
+  put(id,[...list,{r:'ai',...out}],title);setBusy(false);return out.t};
+ const send=async(q=input,asImg=imgMode)=>{q=q.trim();if((!q&&!file)||busy)return '';const id=chat?.id||uid(),list=[...(ref.current.find(c=>c.id===id)?.msgs||[]),{r:'me',t:q,file}],title=q||file.name;setCur(id);setInput('');setFile(null);
+  if(asImg&&q){put(id,[...list,{r:'ai',t:'',img:{p:q,st:'Realistic',seed:Date.now()%1e6}}],title);return ''}
+  put(id,list,title);return reply(id,list,title)};
+ const pick=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>4e6)return alert('4 MB se chhoti file chunein.');const img=f.type.startsWith('image/');if(!img&&!/text|json|javascript|\.(md|py|csv|jsx?)$/.test(f.type+f.name))return alert('Sirf image ya text/code file.');const r=new FileReader();r.onload=()=>setFile({name:f.name,type:f.type,[img?'data':'text']:img?r.result:r.result.slice(0,20000)});img?r.readAsDataURL(f):r.readAsText(f)};
+ const dictate=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert('Voice input ke liye Chrome use karein.');const r=new SR();r.lang='hi-IN';r.onresult=e=>setInput(v=>(v+' '+e.results[0][0].transcript).trim());r.onerror=e=>alert('Mic error: '+e.error);r.start()};
+ const edit=(id,p)=>setChats(chats.map(c=>c.id===id?{...c,...p}:c));
+ const open=t=>{const m=t.match(/```(\w*)\n([\s\S]*?)```/);setCanvas(m?{kind:m[1]==='html'?'html':'doc',text:m[1]==='html'?m[2]:t}:{kind:'doc',text:t})};
+ const starters=[['🎨 Create a futuristic 3D logo',()=>send('Futuristic 3D logo for Prince AI',true)],['💻 Generate a modern portfolio website',()=>send('Generate a modern portfolio website in one HTML file',false)],['📝 Write a professional email',()=>send('Write a professional email',false)],['🎙️ Talk to AI using Chintu Child Voice',()=>{setVoice('Child');setTalk(true)}]];
+ return h`<div className="h-[100dvh] flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+ <aside className=${'fixed md:static z-20 h-full w-72 flex flex-col p-3 gap-2 bg-slate-200 dark:bg-slate-900 transition-all '+(side?'':'-translate-x-full md:hidden')}>
+  <div className="flex justify-between items-center"><b className="text-lg">Prince AI</b><${B} n="PanelRight" l="Close sidebar" f=${()=>setSide(false)}/></div>
+  <button className="rounded-xl bg-violet-600 text-[#1b1430] p-2" onClick=${()=>{setCur(null);setCanvas(null);if(innerWidth<768)setSide(false)}}>+ New Chat</button>
+  <div className="flex-1 overflow-auto">${[...chats].sort((a,b)=>b.pin-a.pin).map(c=>h`<div key=${c.id} className=${'rounded-lg p-1 '+(c.id===cur?'bg-violet-500/20':'')}><button className="w-full text-left truncate px-1" onClick=${()=>{setCur(c.id);if(innerWidth<768)setSide(false)}}>${c.pin?'📌 ':''}${c.title}</button>${c.id===cur&&h`<div className="flex"><${B} n="Pencil" l="Rename" f=${()=>{const t=prompt('New name',c.title);if(t)edit(c.id,{title:t})}}/><${B} n="Pin" l="Pin" f=${()=>edit(c.id,{pin:!c.pin})}/><${B} n="Download" l="Export" f=${()=>txt('chat.md',c.msgs.map(m=>(m.r==='me'?'**You:** ':'**Prince AI:** ')+(m.img?imgURL(m.img.p,m.img.st,m.img.seed):m.t)).join('\n\n'))}/><${B} n="Trash2" l="Delete" f=${()=>{if(confirm('Delete this chat?')){setChats(chats.filter(x=>x.id!==c.id));setCur(null)}}}/></div>`}</div>`)}</div>
+  ${[['User','Profile'],['Info','Creator Info'],['Brain','Memory'],['Settings','Settings']].map(([n,l])=>h`<button key=${l} onClick=${()=>setModal(l)} className="flex gap-2 p-2 rounded-lg hover:bg-violet-500/20"><${I} n=${n}/>${l}</button>`)}
+ </aside>
+ <main className="flex-1 flex flex-col min-w-0">
+  <header className="flex items-center gap-2 p-2">${!side&&h`<${B} n="Menu" l="Open sidebar" f=${()=>setSide(true)}/>`}<span className="p-2 rounded-xl bg-violet-500/20"><${I} n="AudioLines"/></span><b className="text-lg">Prince AI</b><span className="flex-1 text-xs opacity-60">${cfg.key?'':'Offline mode'}</span><${B} n="SlidersHorizontal" l="Choose persona" f=${()=>setModal('Choose a persona')}/><${B} n="Share" l="Export chat" f=${()=>chat?txt('chat.txt',msgs.map(m=>(m.r==='me'?'You: ':'Prince AI: ')+(m.img?m.img.p:m.t)).join('\n\n')):alert('Pehle chat shuru karein.')}/><${B} n=${dark?'Sun':'Moon'} l="Change theme" f=${()=>setDark(!dark)}/></header>
+  <div className="flex-1 overflow-auto p-4"><div className="max-w-3xl mx-auto space-y-4">
+   ${!msgs.length&&h`<div className="pt-4"><p className="text-sm text-violet-500">${persona}</p><h1 className="text-5xl font-bold leading-tight my-3">What’s on<br/>your <span className="text-violet-500">mind?</span></h1><p className="opacity-70 mb-6">Ask in Hindi, English, or a bit of both.</p><h2 className="font-bold text-lg mb-2">Try a prompt</h2><div className="grid grid-cols-2 gap-3">${[['Image','Design a logo','Ek futuristic 3D logo design karo'],['Code','Build a portfolio','Modern portfolio website ka code'],['Mail','Draft an email','Mere liye ek professional email likho'],['AudioLines','Talk to Chintu','Child voice']].map(([ic,t,d],i)=>h`<button key=${t} onClick=${starters[i][1]} className="p-3 text-left rounded-2xl border border-violet-500/30 bg-white dark:bg-slate-900"><b className="flex gap-2 items-center"><${I} n=${ic}/>${t}</b><p className="text-sm opacity-70 mt-1">${d}</p></button>`)}</div></div>`}
+   ${msgs.map((m,i)=>m.r==='me'?h`<div key=${cur+i} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-violet-200 dark:bg-[#342a4d] px-4 py-2 whitespace-pre-wrap">${m.file&&(m.file.data?h`<img src=${m.file.data} alt="" className="max-h-40 rounded-lg"/>`:h`<p>📎 ${m.file.name}</p>`)}${m.t}</div>`:h`<div key=${cur+i}>${m.img?h`<${Picture} m=${m} cfg=${cfg} restyle=${st=>put(cur,msgs.map((x,j)=>j===i?{...x,img:{...x.img,st}}:x),chat.title)}/>`:h`<${MD} t=${m.t}/>`}${m.bio&&h`<div className="rounded-3xl p-4 border border-white/20 bg-violet-500/10"><${Bio}/></div>`}
+    ${!m.img&&h`<div className="flex opacity-70"><${B} n="Copy" l="Copy" f=${()=>navigator.clipboard.writeText(m.t)}/>${i===msgs.length-1&&h`<${B} n="RefreshCw" l="Regenerate" f=${()=>!busy&&reply(cur,msgs.slice(0,-1),chat.title)}/>`}<${B} n="Volume2" l="Read aloud" f=${()=>speechSynthesis.speaking?speechSynthesis.cancel():speak(m.t,voice)}/><${B} n="Download" l="Download" f=${()=>txt('reply.md',m.t)}/><${B} n="PanelRight" l="Open in Canvas" f=${()=>open(m.t)}/></div>`}</div>`)}
+   ${busy&&h`<p className="animate-pulse">Prince AI soch raha hai…</p>`}<div ref=${end}/></div></div>
+  <footer className="p-3"><div className="max-w-3xl mx-auto rounded-3xl border border-violet-500/40 p-2">
+   ${file&&h`<div className="flex items-center gap-2">${file.data?h`<img src=${file.data} alt="" className="h-14 rounded"/>`:h`<span>📎 ${file.name}</span>`}<${B} n="X" l="Remove file" f=${()=>setFile(null)}/></div>`}
+   <div className="flex items-center"><label title="Upload" className="p-3 rounded-xl bg-violet-500/10 cursor-pointer"><${I} n="Plus"/><input type="file" hidden onChange=${pick}/></label><textarea rows="1" value=${input} onChange=${e=>setInput(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}} placeholder=${imgMode?'Image describe karein…':'Message Prince AI'} className="flex-1 min-w-0 bg-transparent outline-none resize-none p-2"/><${B} n="Mic" l="Voice typing" f=${dictate}/></div>
+   <div className="flex gap-2 pt-2 mt-2 border-t border-violet-500/20"><button onClick=${()=>setImg(!imgMode)} aria-pressed=${imgMode} className=${'flex-1 flex justify-center gap-2 p-3 rounded-full '+(imgMode?'ring-2 ring-violet-500 bg-violet-500/30':'bg-violet-500/15')}><${I} n="Image"/>Create Image</button><button onClick=${()=>input.trim()||file?send():setTalk(true)} className="flex-1 flex justify-center gap-2 p-3 rounded-full bg-violet-600 text-[#1b1430] font-bold"><${I} n=${input.trim()||file?'Send':'AudioLines'}/>${input.trim()||file?'Send':'Talk to AI'}</button></div></div></footer>
+ </main>
+ ${canvas&&h`<${Canvas} c=${canvas} set=${setCanvas} close=${()=>setCanvas(null)}/>`}
+ ${talk&&h`<${Voice} voice=${voice} setVoice=${setVoice} ask=${q=>send(q,false)} close=${()=>setTalk(false)}/>`}
+ ${modal&&h`<${Modal} title=${modal} close=${()=>setModal(null)}>
+  ${modal==='Choose a persona'&&Object.keys(PERSONA).map(p=>h`<button key=${p} onClick=${()=>{setPersona(p);setModal(null)}} className=${'block w-full text-left p-3 mb-2 rounded-2xl border border-violet-500/30 '+(p===persona?'bg-violet-500/20':'')}><b>${p}${p===persona?' ✓':''}</b><p className="text-sm opacity-70">${PERSONA[p]}</p></button>`)}
+  ${modal==='Creator Info'&&h`<${Bio}/>`}
+  ${modal==='Profile'&&h`<div><p>Chats: ${chats.length}</p><p>Memories: ${mem.length}</p><label className="block mt-2">Your name<input className="w-full p-2 rounded text-black border" defaultValue=${mem.find(x=>x.id==='name')?.t.slice(14)||''} onBlur=${e=>setMem([...mem.filter(x=>x.id!=='name'),...(e.target.value?[{id:'name',t:'User name is: '+e.target.value}]:[])])}/></label></div>`}
+  ${modal==='Memory'&&(mem.length?mem.map(x=>h`<div key=${x.id} className="flex justify-between items-center"><span>${x.t}</span><${B} n="Trash2" l="Delete memory" f=${()=>setMem(mem.filter(y=>y.id!==x.id))}/></div>`):h`<p>Chat mein "Yaad rakhna: ..." likhiye.</p>`)}
+  ${modal==='Settings'&&h`<div className="space-y-3"><label className="block">Provider<select className="w-full p-2 rounded text-black" value=${cfg.provider} onChange=${e=>setCfg({...cfg,provider:e.target.value,key:'',model:''})}><option value="gemini">Gemini</option><option value="openai">OpenAI</option></select></label>${[['key','API key','password'],['model','Model (blank = default)','text'],['pkey','Pollinations key (optional, better images)','password']].map(([k,l,t])=>h`<label key=${k} className="block">${l}<input type=${t} value=${cfg[k]} onChange=${e=>setCfg({...cfg,[k]:e.target.value.trim()})} className="w-full p-2 rounded text-black border"/></label>`)}<p className="text-sm opacity-70">Keys sirf is browser mein save hoti hain. Changes turant save hote hain.</p></div>`}
+ </${Modal}>`}
+ </div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script></body></html>
